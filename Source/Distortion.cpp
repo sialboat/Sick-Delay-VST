@@ -100,7 +100,7 @@ float Distortion::tapeTube(float sample, float drive, float curve, float bias)
 
 float Distortion::swell(float sample, float drive, float curve)
 {
-    return ((1 + drive) * sample) / (1 + pow((abs(drive * sample)), curve) );
+    return ((1 + drive) * sample) / (1 + pow((abs(drive * sample)), curve));
 }
 
 float Distortion::oddEven(float sample, float drive, float curve, float bias)

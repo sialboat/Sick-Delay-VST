@@ -2,9 +2,14 @@
 
 <JUCERPROJECT id="QmEFcw" name="Sick Delay" projectType="audioplug" useAppConfig="0"
               addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" cppLanguageStandard="20"
-              pluginCode="SDLY" pluginManufacturer="sialboat" companyName="sialboat">
+              pluginCode="SDLY" pluginManufacturer="sialboat" companyName="sialboat"
+              pluginVSTCategory="kPlugCategSynth">
   <MAINGROUP id="wb8SnN" name="Sick Delay">
     <GROUP id="{B1231E76-6B7F-04F1-E3F9-F7DC7BDCA46B}" name="Source">
+      <FILE id="gABUzP" name="ParameterWrapper.cpp" compile="1" resource="0"
+            file="Source/ParameterWrapper.cpp"/>
+      <FILE id="fBt8yx" name="ParameterWrapper.h" compile="0" resource="0"
+            file="Source/ParameterWrapper.h"/>
       <FILE id="me2tv6" name="Distortion.cpp" compile="1" resource="0" file="Source/Distortion.cpp"/>
       <FILE id="ZJaOgP" name="Distortion.h" compile="0" resource="0" file="Source/Distortion.h"/>
       <FILE id="v0K5Ss" name="BypassGradient.cpp" compile="1" resource="0"

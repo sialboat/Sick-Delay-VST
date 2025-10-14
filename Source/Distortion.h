@@ -64,6 +64,6 @@ private:
     float cubic(float sample);
     float tapeTube(float sample, float drive, float curve, float bias);
     float oddEven (float sample, float drive, float curve, float bias);
-    float swell (float sample, float drive, float curve);
+    float swell (float sample, float drive, float curve); 
     float saturator(float sample); //we can try arctan(2xalpha/pi) x>=0 and arctan(alphax) x <= 0
 };

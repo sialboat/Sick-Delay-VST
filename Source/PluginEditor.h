@@ -92,6 +92,10 @@ private:
 //==============================================================================
 
 // private thing is to let the processor editor know when to make things visible / invisible.
+using namespace PARAM_IDS::UTILS;
+using namespace PARAM_IDS::DELAY;
+using namespace PARAM_IDS::DISTORTION::TAPE_TUBE;
+using namespace PARAM_IDS::DISTORTION::ODD_EVEN;
 class ClipDelayAudioProcessorEditor : public juce::AudioProcessorEditor,
                                       private juce::AudioProcessorParameter::Listener
 {
@@ -141,7 +145,6 @@ private:
         button.setBounds(textButtonBounds.at(0), textButtonBounds.at(1), textButtonBounds.at(2), textButtonBounds.at(3));
         button.setClickingTogglesState(canClick);
         button.setLookAndFeel(lookAndFeel);
-//        group.addAndMakeVisible(button);
     }
     
     void setupGroups(juce::GroupComponent& group, const juce::String& name, juce::Justification justification, const std::vector<juce::Component*>& items, const std::vector<juce::Component*>& children = {})
@@ -152,6 +155,7 @@ private:
             group.addAndMakeVisible(c);
         for(juce::Component* c : children)
             group.addChildComponent(c);
+        addAndMakeVisible(group);
     }
     
     void setupComboBox(juce::ComboBox& comboBox, const juce::String& name, const juce::StringArray& items, const std::vector<int>& itemIds,
@@ -176,9 +180,7 @@ private:
         }
         
         comboBox.setSelectedId(selectedId);
-//        group.addAndMakeVisible(comboBox);
     }
-    
     
     ClipDelayAudioProcessor& audioProcessor;
     
@@ -187,27 +189,30 @@ private:
     
     //70 86 24 is default, 105 129 36 is 1.5x higher
     //88 108 30 is 1.25x higher,
-    //    RotaryKnob feedbackKnob {"Feedback", audioProcessor.apvts, feedbackParamID, true, 105, 129, 36};
-    //    RotaryKnob stereoKnob {"Stereo", audioProcessor.apvts, stereoParamID, true, 105, 129, 36};
-    //    RotaryKnob lowCutKnob {"Low Cut", audioProcessor.apvts, lowCutParamID, false, 105, 129, 36}; //
-    //    RotaryKnob highCutKnob {"High Cut", audioProcessor.apvts, highCutParamID, false, 105, 129, 36};
-    
-    RotaryKnob gainKnob {"Gain", audioProcessor.apvts, gainParamID, true};
+    RotaryKnob inGainKnob {"In. Gain", audioProcessor.apvts, inGainParamID, true};
+    RotaryKnob outGainKnob {"Out. Gain", audioProcessor.apvts, outGainParamID, true};
     RotaryKnob mixKnob {"Mix", audioProcessor.apvts, mixParamID};
-    RotaryKnob delayTimeKnob {"Delay Time", audioProcessor.apvts, delayTimeParamID};
+    RotaryKnob delayTimeLeftKnob {"Time (L)", audioProcessor.apvts, delayTimeLeftParamID};
+    RotaryKnob delayTimeRightKnob {"Time (R)", audioProcessor.apvts, delayTimeRightParamID};
+    RotaryKnob delayNoteLeftKnob {"Note (L)", audioProcessor.apvts, noteLeftParamID};
+    RotaryKnob delayNoteRightKnob {"Note (R)", audioProcessor.apvts, noteRightParamID};
+    
     RotaryKnob spreadKnob {"Spread", audioProcessor.apvts, spreadParamID, true};
     RotaryKnob feedbackKnob {"Feedback", audioProcessor.apvts, feedbackParamID, true};
     RotaryKnob stereoKnob {"Stereo", audioProcessor.apvts, stereoParamID, true};
     RotaryKnob lowCutKnob {"Low Cut", audioProcessor.apvts, lowCutParamID, false}; //
     RotaryKnob highCutKnob {"High Cut", audioProcessor.apvts, highCutParamID, false};
     
-    RotaryKnob delayNoteKnob {"Note", audioProcessor.apvts, delayNoteParamID};
     
+    RotaryKnob tapeTubeInGainKnob {"In. Gain", audioProcessor.apvts, tapeTubeInGainParamID};
+    RotaryKnob tapeTubeOutGainKnob {"Out. Gain", audioProcessor.apvts, tapeTubeOutGainParamID};
     RotaryKnob tapeTubeDriveKnob {"Drive", audioProcessor.apvts, tapeTubeDriveParamID};
     RotaryKnob tapeTubeMixKnob {"Mix", audioProcessor.apvts, tapeTubeMixParamID};
     RotaryKnob tapeTubeCurveKnob {"Tape/Tube", audioProcessor.apvts, tapeTubeCurveParamID, true};
     RotaryKnob tapeTubeBiasKnob {"Bias", audioProcessor.apvts, tapeTubeBiasParamID, true};
     
+    RotaryKnob oddEvenInGainKnob {"In. Gain", audioProcessor.apvts, oddEvenInGainParamID};
+    RotaryKnob oddEvenOutGainKnnob {"Out. Gain", audioProcessor.apvts, oddEvenOutGainParamID};
     RotaryKnob oddEvenDriveKnob {"Drive", audioProcessor.apvts, oddEvenDriveParamID};
     RotaryKnob oddEvenMixKnob {"Mix", audioProcessor.apvts, oddEvenMixParamID};
     RotaryKnob oddEvenCurveKnob {"Odd/Even", audioProcessor.apvts, oddEvenCurveParamID, true};
@@ -233,10 +238,10 @@ private:
     juce::TextButton fxLocationButton;
     int fxLocationIndex = 0;
     
-    juce::ComboBox distortionSelectBox;
-    juce::AudioProcessorValueTreeState::ComboBoxAttachment distortionSelectAttachment {
-        audioProcessor.apvts, distortionSelectParamID.getParamID(), distortionSelectBox
-    };
+//    juce::ComboBox distortionSelectBox;
+//    juce::AudioProcessorValueTreeState::ComboBoxAttachment distortionSelectAttachment {
+//        audioProcessor.apvts, distortionSelectParamID.getParamID(), distortionSelectBox
+//    };
     
     juce::ComboBox modulationSelectBox;
     
@@ -244,11 +249,6 @@ private:
 //    MultiStateButtonAttachment locationAttachment {
 //        audioProcessor.apvts, fxLocationButtonParamID.getParamID(), fxLocationButton
 //    };
-    
-    
-//    juce::TextButton delayQualityButton;
-//    int delayQualityButtonIndex = 1; //default is lagrange
-//    juce::StringArray quality {"Linear", "Lagrange", "Hermite", "Cubic"};
     
     BypassGradient bypassGradient;
     

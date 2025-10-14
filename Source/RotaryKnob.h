@@ -29,7 +29,6 @@ public:
     
     juce::AudioProcessorValueTreeState::SliderAttachment attachment;
     
-
 private:
     int knobHeight = 0;
     int textHeight = 0;

@@ -58,11 +58,7 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    juce::AudioProcessorValueTreeState apvts {
-        *this, nullptr, "Parameters", Parameters::createParameterLayout()
-    };
     
-    Parameters params;
     
     //using atomic variables to allow for both pluginEditor and pluginProcessor to safely read and write a variable
     Measurement levelL, levelR;
@@ -74,6 +70,10 @@ public:
     void calculateDigitalDelayTime();
     
 private:
+    
+    juce::AudioProcessorValueTreeState apvts;
+    std::pair<juce::AudioProcessorValueTreeState::ParameterLayout, Parameters> parameterLayoutAndWrappers;
+    Parameters params;
     
     DelayLine delayLineL, delayLineR;
     std::unique_ptr <Distortion> outputClipper;

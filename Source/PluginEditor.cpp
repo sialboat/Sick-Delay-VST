@@ -17,136 +17,49 @@ ClipDelayAudioProcessorEditor::ClipDelayAudioProcessorEditor (ClipDelayAudioProc
     // Make sure that before the constructor has finished, you've set the
     // editor's size to whatever you need it to be.
     
-    //    delayGroup.setText("Delay");
-    //    delayGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
-    //    delayGroup.addAndMakeVisible(delayTimeKnob);
-    //    delayGroup.addChildComponent(delayNoteKnob);
-    //    delayGroup.addAndMakeVisible(spreadKnob);
-    //    addAndMakeVisible(delayGroup);
-    
-    setupTextButton(tempoSyncButton, juce::String("Sync"), {0, 0, 70, 27}, true, ButtonLookAndFeel::get());
-    setupTextButton(clipperButton, clipperText[clipperButtonIndex], {0, 0, 70, 35}, true, EnabledButtonLookAndFeel::get());
-    setupComboBox(delayMode, juce::String("Delay Mode"), {"Analog", "Digital"}, {1, 2}, true, 1, ComboBoxLookAndFeel::get());
-    setupComboBox(delayQualityBox, "Delay Quality", {"Linear", "Lagrange", "Cubic", "Hermite"}, {1, 2, 3, 4}, true, 2, ComboBoxLookAndFeel::get());
-    
-//    setupTextButton();
-    
-    setupGroups(delayGroup, juce::String("Delay"), juce::Justification::horizontallyCentred, {&delayTimeKnob, &spreadKnob, &tempoSyncButton, &delayMode, }, {&delayNoteKnob});
+    setupGroups(delayGroup, juce::String("Delay"), juce::Justification::horizontallyCentred, {&delayTimeLeftKnob, &spreadKnob, &tempoSyncButton, &delayMode}, {&delayNoteLeftKnob});
     
     setupGroups(feedbackGroup, juce::String("Feedback"),  juce::Justification::horizontallyCentred,  {&feedbackKnob, &stereoKnob, &lowCutKnob, &highCutKnob, &preFXButton, &postFXButton});
     
-    setupGroups(outputGroup, juce::String("Output"), juce::Justification::horizontallyCentred, {&gainKnob, &mixKnob, &meter});
+    setupGroups(outputGroup, juce::String("Output"), juce::Justification::horizontallyCentred, {&inGainKnob, &outGainKnob, &mixKnob, &meter, &clipperButton, &delayQualityBox});
     
-//    setupGroups(fxGroup)
+    setupGroups(fxGroup, "FX", juce::Justification::horizontallyCentred, {&fxSelectBox});
     
+    preFXButton.getProperties().set("roundLeft", true);
+    preFXButton.getProperties().set("roundRight", false);
+    postFXButton.getProperties().set("roundLeft", false);
+    postFXButton.getProperties().set("roundRight", true);
     
-    
-//    feedbackGroup.setText("Feedback");
-//    feedbackGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
-//    feedbackGroup.addAndMakeVisible(feedbackKnob);
-//    feedbackGroup.addAndMakeVisible(stereoKnob);
-//    feedbackGroup.addAndMakeVisible(lowCutKnob);
-//    feedbackGroup.addAndMakeVisible(highCutKnob);
-//    addAndMakeVisible(feedbackGroup);
-    
-//    outputGroup.setText("Output");
-//    outputGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
-//    outputGroup.addAndMakeVisible(gainKnob);
-//    outputGroup.addAndMakeVisible(mixKnob);
-//    outputGroup.addAndMakeVisible(meter);
-//    addAndMakeVisible(outputGroup);
-    
-//    tempoSyncButton.setButtonText("Sync");
-//    tempoSyncButton.setClickingTogglesState(true);
-//    tempoSyncButton.setBounds(0, 0, 70, 27);
-//    tempoSyncButton.setLookAndFeel(ButtonLookAndFeel::get());
-//    delayGroup.addAndMakeVisible(tempoSyncButton);
-    
-//    clipperButton.setButtonText(clipperText[clipperButtonIndex]);
-//    clipperButton.setClickingTogglesState(true);
-//    clipperButton.setBounds(0, 0, 70, 27);
-//    clipperButton.setLookAndFeel(EnabledButtonLookAndFeel::get());
-//    outputGroup.addAndMakeVisible(clipperButton);
-    
+    setupTextButton(tempoSyncButton, juce::String("Sync"), {0, 0, 70, 27}, true, ButtonLookAndFeel::get());
+    setupTextButton(clipperButton, clipperText[clipperButtonIndex], {0, 0, 70, 27}, true, EnabledButtonLookAndFeel::get());
+    setupTextButton(preFXButton, "Pre", {0, 0, 35, 27}, true, HalfRoundedButtonLookAndFeel::get());
+    setupTextButton(postFXButton, "Post", {0, 0, 35, 27}, true, HalfRoundedButtonLookAndFeel::get());
+    setupComboBox(delayMode, juce::String("Delay Mode"), {"Analog", "Digital"}, {1, 2}, true, 1, ComboBoxLookAndFeel::get());
+    setupComboBox(delayQualityBox, "Delay Quality", {"Linear", "Lagrange", "Cubic", "Hermite"}, {1, 2, 3, 4}, true, 2, ComboBoxLookAndFeel::get());
+    setupComboBox(fxSelectBox, juce::String("FX"), {"test"}, {1}, true, 1, ComboBoxLookAndFeel::get());
+   
     clipperButton.onClick = [this]()
     {
         clipperButtonIndex = (clipperButtonIndex + 1) % clipperText.size();
         clipperButton.setButtonText(clipperText[clipperButtonIndex]);
     };
     
-//    comboBox.setEnabled(true);
-//    comboBox.setLookAndFeel(ComboBoxLookAndFeel::get()); //forgot this line lmao
-//    comboBox.addItem("Analog", 1);
-//    comboBox.addItem("Digital", 2);
-//    comboBox.setSelectedId(1);
-//    
-//    delayGroup.addAndMakeVisible(comboBox);
-    
-//    delayQualityBox.setEnabled(true);
-//    delayQualityBox.setLookAndFeel(ComboBoxLookAndFeel::get());
-//    delayQualityBox.addItem("Linear", 1);
-//    delayQualityBox.addItem("Lagrange", 2);
-//    delayQualityBox.addItem("Cubic", 3);
-//    delayQualityBox.addItem("Hermite", 4);
-//    delayQualityBox.setSelectedId(2);
-//    
-//    outputGroup.addAndMakeVisible(delayQualityBox);
-    
-    //for the clipper button
-    
     fxGroup.setText("FX");
     fxGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
-//    fxGroup.addAndMakeVisible(fxAmountKnob);
-    fxGroup.addAndMakeVisible(fxSelectBox);
-    fxSelectBox.setEnabled(true);
-    fxSelectBox.setLookAndFeel(ComboBoxLookAndFeel::get());
-    
-    preFXButton.setButtonText("Pre");
-    preFXButton.setClickingTogglesState(true);
-    preFXButton.setBounds(0, 0, 35, 27);
-    preFXButton.getProperties().set("roundLeft", true);
-    preFXButton.getProperties().set("roundRight", false);
-    preFXButton.setLookAndFeel(HalfRoundedButtonLookAndFeel::get());
-    preFXButton.setToggleState(true, juce::dontSendNotification); //sets pre filter button to be on by default
-    feedbackGroup.addAndMakeVisible(preFXButton);
-    
-    postFXButton.setButtonText("Post");
-    postFXButton.setClickingTogglesState(true);
-    postFXButton.setBounds(0, 0, 35, 27);
-    postFXButton.getProperties().set("roundLeft", false);
-    postFXButton.getProperties().set("roundRight", true);
-    postFXButton.setLookAndFeel(HalfRoundedButtonLookAndFeel::get());
-    feedbackGroup.addAndMakeVisible(postFXButton);
     
     preFXButton.setRadioGroupId(filterButtons);
     postFXButton.setRadioGroupId(filterButtons);
     
-    //distortion
-    
-    autoGainButton.setClickingTogglesState(true);
-    autoGainButton.setBounds(0, 0, 70, 27);
-    autoGainButton.setLookAndFeel(ButtonLookAndFeel::get());
-    fxGroup.addChildComponent(autoGainButton);
-    fxGroup.addChildComponent(tapeTubeDriveKnob);
-    fxGroup.addChildComponent(tapeTubeMixKnob);
-    fxGroup.addChildComponent(tapeTubeCurveKnob);
-    fxGroup.addChildComponent(tapeTubeBiasKnob);
-    
-    fxGroup.addChildComponent(oddEvenDriveKnob);
-    fxGroup.addChildComponent(oddEvenMixKnob);
-    fxGroup.addChildComponent(oddEvenCurveKnob);
-    fxGroup.addChildComponent(oddEvenBiasKnob);
-//    fxGroup.addChildComponent(distortionSelectBox);
-    juce::StringArray distortions = {
-        "Tape/Tube", "Odd/Even", "Swell", "Deci/Crush"
-    };
-    distortionSelectBox.setEnabled(true);
-    distortionSelectBox.setLookAndFeel(ComboBoxLookAndFeel::get());
+//    juce::StringArray distortions = {
+//        "Tape/Tube", "Odd/Even", "Swell", "Deci/Crush"
+//    };
+//    distortionSelectBox.setEnabled(true);
+//    distortionSelectBox.setLookAndFeel(ComboBoxLookAndFeel::get());
 //    distortionSelectBox.addItem("Tape/Tube", 1);
 //    distortionSelectBox.addItem("Odd/Even", 2);
-    distortionSelectBox.addItemList(distortions, 1);
-    distortionSelectBox.setSelectedId(1);
-    fxGroup.addChildComponent(distortionSelectBox);
+//    distortionSelectBox.addItemList(distortions, 1);
+//    distortionSelectBox.setSelectedId(1);
+//    fxGroup.addChildComponent(distortionSelectBox);
 //    fxGroup.addAndMakeVisible(autoGainButton);
 //    fxGroup.addChildComponent(autoGainButton);
     
@@ -168,19 +81,19 @@ ClipDelayAudioProcessorEditor::ClipDelayAudioProcessorEditor (ClipDelayAudioProc
     addAndMakeVisible(bypassButton);
 
     //for the rotary knob to appear in the desired coordinates, setSize() needs to be at the bottom apparantly.
-    setSize(760, 440);
+    setSize(800, 440);
     
     setLookAndFeel(&mainLF);
     
-    updateDelayKnobs(audioProcessor.params.tempoSyncParam->get());
-    updateFxKnobs(audioProcessor.params.fxSelectParam->getIndex(), -1, true);
-//    updateDistortionFx(audioProcessor.params.distortionSelectParam->get(), true);
+//    updateDelayKnobs(audioProcessor.params.tempoSyncParam->get());
+//    updateFxKnobs(audioProcessor.params.fxSelectParam->getIndex(), -1, true);
+//    audioProcessor.params.tempoSyncParam->addListener(this);
+//    audioProcessor.params.fxSelectParam->addListener(this);
     
-    audioProcessor.params.tempoSyncParam->addListener(this);
+    //    updateDistortionFx(audioProcessor.params.distortionSelectParam->get(), true);
 //    audioProcessor.params.tapeTubeDriveParam->addListener(this);
 //    audioProcessor.params.tapeTubeMixParam->addListener(this);
     
-    audioProcessor.params.fxSelectParam->addListener(this);
     
 //    juce::MessageManager::callAsync([this]()
 //    {
@@ -197,8 +110,8 @@ ClipDelayAudioProcessorEditor::ClipDelayAudioProcessorEditor (ClipDelayAudioProc
 
 ClipDelayAudioProcessorEditor::~ClipDelayAudioProcessorEditor()
 {
-    audioProcessor.params.tempoSyncParam->removeListener(this);
-    audioProcessor.params.fxSelectParam->removeListener(this);
+//    audioProcessor.params.tempoSyncParam->removeListener(this);
+//    audioProcessor.params.fxSelectParam->removeListener(this);
     
     
     setLookAndFeel(nullptr);
@@ -256,9 +169,9 @@ void ClipDelayAudioProcessorEditor::resized()
     //position the knobs inside the groups
     
     //delay group
-    delayTimeKnob.setTopLeftPosition(20, 20);
-    tempoSyncButton.setTopLeftPosition(20, delayTimeKnob.getBottom() + 5);
-    delayNoteKnob.setTopLeftPosition(delayTimeKnob.getX(), delayTimeKnob.getY());
+    delayTimeLeftKnob.setTopLeftPosition(20, 20);
+    tempoSyncButton.setTopLeftPosition(20, delayTimeLeftKnob.getBottom() + 5);
+    delayNoteLeftKnob.setTopLeftPosition(delayTimeLeftKnob.getX(), delayTimeLeftKnob.getY());
     spreadKnob.setTopLeftPosition(20, tempoSyncButton.getBottom() + 20);
     delayModeButton.setTopLeftPosition(20, spreadKnob.getBottom() + 20);
     delayMode.setBounds(spreadKnob.getX(), spreadKnob.getBottom() + 5,
@@ -268,10 +181,10 @@ void ClipDelayAudioProcessorEditor::resized()
     
     //output group
     mixKnob.setTopLeftPosition(20, 20);
-    gainKnob.setTopLeftPosition(mixKnob.getX(), tempoSyncButton.getBottom() + 10);
-    meter.setBounds(outputGroup.getWidth() - 60, 30, 45, gainKnob.getBottom() - 30);
-    clipperButton.setTopLeftPosition(gainKnob.getX(), mixKnob.getBottom() + 10);
-    delayQualityBox.setBounds(gainKnob.getX(), gainKnob.getBottom() + 10,
+    inGainKnob.setTopLeftPosition(mixKnob.getX(), tempoSyncButton.getBottom() + 10);
+    meter.setBounds(outputGroup.getWidth() - 60, 30, 45, inGainKnob.getBottom() - 30);
+    clipperButton.setTopLeftPosition(inGainKnob.getX(), mixKnob.getBottom() + 10);
+    delayQualityBox.setBounds(inGainKnob.getX(), inGainKnob.getBottom() + 10,
                               tempoSyncButton.getWidth(), tempoSyncButton.getHeight());
     
     //feedback group
@@ -283,10 +196,6 @@ void ClipDelayAudioProcessorEditor::resized()
     postFXButton.setTopLeftPosition(preFXButton.getRight(), preFXButton.getY());
     
     //fx group
-    fxSelectBox.setBounds(60, 8, 70, 37);
-//    fxSelectKnob.setTopLeftPosition(60, 8);
-//    distortionSelectBox.setBounds(fxSelectKnob.getX(), fxSelectKnob.getBottom() + 10, tempoSyncButton.getWidth() + 20, tempoSyncButton.getHeight());
-    
     tapeTubeDriveKnob.setTopLeftPosition(fxSelectBox.getX() - 40, highCutKnob.getY());
     tapeTubeBiasKnob.setTopLeftPosition(tapeTubeDriveKnob.getRight() + 30, tapeTubeDriveKnob.getY());
     tapeTubeCurveKnob.setTopLeftPosition(tapeTubeDriveKnob.getX(), tapeTubeDriveKnob.getBottom() + 10);
@@ -300,10 +209,6 @@ void ClipDelayAudioProcessorEditor::resized()
 
     autoGainButton.setButtonText("Auto Gain");
 }
-
-//if(audioProcessor.params.tempoSync) {
-//    updateDelayKnobs(value != 0.0f);
-//}
 
 void ClipDelayAudioProcessorEditor::parameterValueChanged(int paramIndex, float value)
 {
@@ -348,43 +253,45 @@ void ClipDelayAudioProcessorEditor::parameterValueChanged(int paramIndex, float 
 
 void ClipDelayAudioProcessorEditor::updateDelayKnobs(bool tempoSyncActive)
 {
-    delayTimeKnob.setVisible(!tempoSyncActive);
-    delayNoteKnob.setVisible(tempoSyncActive);
+    delayTimeLeftKnob.setVisible(!tempoSyncActive);
+    delayTimeRightKnob.setVisible(!tempoSyncActive);
+    delayNoteLeftKnob.setVisible(tempoSyncActive);
+    delayNoteRightKnob.setVisible(tempoSyncActive);
 }
 
 void ClipDelayAudioProcessorEditor::updateFxKnobs(int fxIndex, float value, bool flag)
 {
 //    DBG("index value: " << fxIndex);
-    switch(fxIndex) {
-        case 1:
-            DBG("setting visible");
-            distortionSelectBox.setVisible(flag);
-            updateDistortionFx((int)(value * 4), true);
-//            autoGainButton.setVisible(flag);
-            break;
-        case 2:
-            distortionSelectBox.setVisible(!flag);
-            break;
-        case 3:
-            distortionSelectBox.setVisible(!flag);
-            break;
-        case 4:
-            distortionSelectBox.setVisible(!flag);
-            break;
-        default:
-            distortionSelectBox.setVisible(!flag);
-            updateDistortionFx(-1, true);
-//            autoGainButton.setVisible(!flag);
-            
-////            tapeTubeDriveKnob.setVisible(!flag);
-////            tapeTubeMixKnob.setVisible(!flag);
-////            autoGainButton.setVisible(!flag);
-//            tapeTubeDriveKnob.setVisible(flag);
-//            tapeTubeMixKnob.setVisible(flag);
-//            autoGainButton.setVisible(flag);
+//    switch(fxIndex) {
+//        case 1:
+//            DBG("setting visible");
+//            distortionSelectBox.setVisible(flag);
+//            updateDistortionFx((int)(value * 4), true);
+////            autoGainButton.setVisible(flag);
 //            break;
-            
-    }
+//        case 2:
+//            distortionSelectBox.setVisible(!flag);
+//            break;
+//        case 3:
+//            distortionSelectBox.setVisible(!flag);
+//            break;
+//        case 4:
+//            distortionSelectBox.setVisible(!flag);
+//            break;
+//        default:
+//            distortionSelectBox.setVisible(!flag);
+//            updateDistortionFx(-1, true);
+////            autoGainButton.setVisible(!flag);
+//            
+//////            tapeTubeDriveKnob.setVisible(!flag);
+//////            tapeTubeMixKnob.setVisible(!flag);
+//////            autoGainButton.setVisible(!flag);
+////            tapeTubeDriveKnob.setVisible(flag);
+////            tapeTubeMixKnob.setVisible(flag);
+////            autoGainButton.setVisible(flag);
+////            break;
+//            
+//    }
 }
 
 void ClipDelayAudioProcessorEditor::updateModulationFx(int modIndex, bool flag)
@@ -427,3 +334,102 @@ void ClipDelayAudioProcessorEditor::updateDistortionFx(int distIndex, bool flag)
 //            tapeTubeCurveKnob.setVisible(!flag);
     }
 }
+
+
+//    delayGroup.setText("Delay");
+//    delayGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
+//    delayGroup.addAndMakeVisible(delayTimeKnob);
+//    delayGroup.addChildComponent(delayNoteKnob);
+//    delayGroup.addAndMakeVisible(spreadKnob);
+//    addAndMakeVisible(delayGroup);
+
+//    setupGroups(fxGroup, juce::String("FX"), juce::Justification::horizontallyCentred, {});
+
+//    feedbackGroup.setText("Feedback");
+//    feedbackGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
+//    feedbackGroup.addAndMakeVisible(feedbackKnob);
+//    feedbackGroup.addAndMakeVisible(stereoKnob);
+//    feedbackGroup.addAndMakeVisible(lowCutKnob);
+//    feedbackGroup.addAndMakeVisible(highCutKnob);
+//    addAndMakeVisible(feedbackGroup);
+
+//    outputGroup.setText("Output");
+//    outputGroup.setTextLabelPosition(juce::Justification::horizontallyCentred);
+//    outputGroup.addAndMakeVisible(gainKnob);
+//    outputGroup.addAndMakeVisible(mixKnob);
+//    outputGroup.addAndMakeVisible(meter);
+//    addAndMakeVisible(outputGroup);
+
+//    tempoSyncButton.setButtonText("Sync");
+//    tempoSyncButton.setClickingTogglesState(true);
+//    tempoSyncButton.setBounds(0, 0, 70, 27);
+//    tempoSyncButton.setLookAndFeel(ButtonLookAndFeel::get());
+//    delayGroup.addAndMakeVisible(tempoSyncButton);
+
+//    clipperButton.setButtonText(clipperText[clipperButtonIndex]);
+//    clipperButton.setClickingTogglesState(true);
+//    clipperButton.setBounds(0, 0, 70, 27);
+//    clipperButton.setLookAndFeel(EnabledButtonLookAndFeel::get());
+//    outputGroup.addAndMakeVisible(clipperButton);
+
+
+//    comboBox.setEnabled(true);
+//    comboBox.setLookAndFeel(ComboBoxLookAndFeel::get()); //forgot this line lmao
+//    comboBox.addItem("Analog", 1);
+//    comboBox.addItem("Digital", 2);
+//    comboBox.setSelectedId(1);
+//
+//    delayGroup.addAndMakeVisible(comboBox);
+
+//    delayQualityBox.setEnabled(true);
+//    delayQualityBox.setLookAndFeel(ComboBoxLookAndFeel::get());
+//    delayQualityBox.addItem("Linear", 1);
+//    delayQualityBox.addItem("Lagrange", 2);
+//    delayQualityBox.addItem("Cubic", 3);
+//    delayQualityBox.addItem("Hermite", 4);
+//    delayQualityBox.setSelectedId(2);
+//
+//    outputGroup.addAndMakeVisible(delayQualityBox);
+
+//for the clipper button
+
+
+//    fxGroup.addAndMakeVisible(fxAmountKnob);
+//    fxGroup.addAndMakeVisible(fxSelectBox);
+//    fxSelectBox.setEnabled(true);
+//    fxSelectBox.setLookAndFeel(ComboBoxLookAndFeel::get());
+//
+//    preFXButton.setButtonText("Pre");
+//    preFXButton.setClickingTogglesState(true);
+//    preFXButton.setBounds(0, 0, 35, 27);
+//    preFXButton.setLookAndFeel(HalfRoundedButtonLookAndFeel::get());
+//    preFXButton.getProperties().set("roundLeft", true);
+//    preFXButton.getProperties().set("roundRight", false);
+//    preFXButton.setToggleState(true, juce::dontSendNotification); //sets pre filter button to be on by default
+//    feedbackGroup.addAndMakeVisible(preFXButton);
+//    postFXButton.getProperties().set("roundLeft", false);
+//    postFXButton.getProperties().set("roundRight", true);
+//
+//    postFXButton.setButtonText("Post");
+//    postFXButton.setClickingTogglesState(true);
+//    postFXButton.setBounds(0, 0, 35, 27);
+//    postFXButton.setLookAndFeel(HalfRoundedButtonLookAndFeel::get());
+//    feedbackGroup.addAndMakeVisible(postFXButton);
+//    feedbackGroup.addAndMakeVisible(preFXButton);
+
+//distortion
+
+//    autoGainButton.setClickingTogglesState(true);
+//    autoGainButton.setBounds(0, 0, 70, 27);
+//    autoGainButton.setLookAndFeel(ButtonLookAndFeel::get());
+//    fxGroup.addChildComponent(autoGainButton);
+//    fxGroup.addChildComponent(tapeTubeDriveKnob);
+//    fxGroup.addChildComponent(tapeTubeMixKnob);
+//    fxGroup.addChildComponent(tapeTubeCurveKnob);
+//    fxGroup.addChildComponent(tapeTubeBiasKnob);
+//
+//    fxGroup.addChildComponent(oddEvenDriveKnob);
+//    fxGroup.addChildComponent(oddEvenMixKnob);
+//    fxGroup.addChildComponent(oddEvenCurveKnob);
+//    fxGroup.addChildComponent(oddEvenBiasKnob);
+//    fxGroup.addChildComponent(distortionSelectBox);

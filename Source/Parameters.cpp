@@ -13,6 +13,11 @@
 #include "DSP.h"
 #include "Distortion.h"
 
+using namespace PARAM_IDS::UTILS;
+using namespace PARAM_IDS::DELAY;
+using namespace PARAM_IDS::DISTORTION::TAPE_TUBE;
+using namespace PARAM_IDS::DISTORTION::ODD_EVEN;
+
 template<typename T>
 static void castParameter(juce::AudioProcessorValueTreeState& apvts,
                           const juce::ParameterID& id, T& destination)
@@ -108,389 +113,272 @@ static float hzFromString(const juce::String& str)
     return value;
 }
 
-Parameters::Parameters(juce::AudioProcessorValueTreeState& apvts)
-{
-    castParameter(apvts, gainParamID, gainParam);
-    castParameter(apvts, delayTimeParamID, delayTimeParam);
-    castParameter(apvts, mixParamID, mixParam);
-    castParameter(apvts, feedbackParamID, feedbackParam);
-    castParameter(apvts, spreadParamID, spreadParam);
-    castParameter(apvts, stereoParamID, stereoParam);
-    castParameter(apvts, lowCutParamID, lowCutParam);
-    castParameter(apvts, highCutParamID, highCutParam);
-    castParameter(apvts, tempoSyncParamID, tempoSyncParam);
-    castParameter(apvts, delayNoteParamID, delayNoteParam);
-    castParameter(apvts, bypassParamID, bypassParam);
-
-    castParameter(apvts, delayModeParamID, delayModeParam);
-    castParameter(apvts, filterButtonParamID, filterButtonParam);
-    castParameter(apvts, clipperButtonParamID, clipperButtonParam);
-    
-    castParameter(apvts, autoGainParamID, autoGainParam);
-    castParameter(apvts, fxSelectParamID, fxSelectParam);
-    
-    castParameter(apvts, tapeTubeDriveParamID, tapeTubeDriveParam);
-    castParameter(apvts, tapeTubeMixParamID, tapeTubeMixParam);
-    castParameter(apvts, tapeTubeCurveParamID, tapeTubeCurveParam);
-    castParameter(apvts, tapeTubeBiasParamID, tapeTubeBiasParam);
-    
-    castParameter(apvts, oddEvenDriveParamID, oddEvenDriveParam);
-    castParameter(apvts, oddEvenMixParamID, oddEvenMixParam);
-    castParameter(apvts, oddEvenCurveParamID, oddEvenCurveParam);
-    castParameter(apvts, oddEvenBiasParamID, oddEvenBiasParam);
-    
-}
-
-//only do this for automatable parameters
-juce::AudioProcessorValueTreeState::ParameterLayout Parameters::createParameterLayout()
+std::pair<juce::AudioProcessorValueTreeState::ParameterLayout, Parameters> Parameters::createParamLayoutAndWrappers()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    Parameters params;
+//    Parameters& params
+    DECLARE_FLOAT_GAIN_PARAM_WRAPPER(inGainParam, inGainParamID, "Input Gain", (juce::NormalisableRange<float>{-12.0f, 12.0f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels));
     
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       gainParamID,
-       "Output Gain",
-       juce::NormalisableRange<float> {-12.0f, 12.0f},
-       0.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)
-       ));
+    DECLARE_FLOAT_GAIN_PARAM_WRAPPER(outGainParam, outGainParamID, "Output Gain", (juce::NormalisableRange<float>{-12.0f, 12.0f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels));
     
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-        delayTimeParamID,
-        "Delay Time",
-        juce::NormalisableRange<float> { minDelayTime, maxDelayTime, 0.001f, 0.25f },
-       100.0f,
-            juce::AudioParameterFloatAttributes()
-               .withStringFromValueFunction(stringFromMilliseconds)
-               .withValueFromStringFunction(millisecondsFromString)
-        ));
-        
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       mixParamID,
-       "Mix",
-       juce::NormalisableRange<float> (0.0f, 100.0f, 1.0f),
-       40.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)
-       ));
+    DECLARE_FLOAT_EXP_PARAM_WRAPPER(delayTimeLeftParam, delayTimeLeftParamID, "Delay Left (ms)", (juce::NormalisableRange<float> {minDelayTime, maxDelayTime, 0.001f, 0.25f}), 100.0f, 0.0f, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromMilliseconds).withValueFromStringFunction(millisecondsFromString));
     
-    //negative feedback will invert its polarity alongside inserting feedback
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       feedbackParamID,
-       "Feedback",
-       juce::NormalisableRange<float>(-100.0f, 100.0f, 1.0f),
-       0.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)
-       ));
+    DECLARE_FLOAT_EXP_PARAM_WRAPPER(delayTimeRightParam, delayTimeRightParamID, "Delay Right (ms)", (juce::NormalisableRange<float>{minDelayTime, maxDelayTime, 0.001f, 0.25f}), 100.0f, 0.0f, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromMilliseconds).withValueFromStringFunction(millisecondsFromString));
     
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       spreadParamID,
-       "Spread",
-       juce::NormalisableRange<float>(-100.0f, 100.0f, 1.0f),
-       0.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromMilliseconds)
-       ));
+    DECLARE_FLOAT_PARAM_WRAPPER_MULT(mixParam, mixParamID, "Mix", (juce::NormalisableRange<float>{0.0f, 100.0f, 1.0f}), 40.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f);
     
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       stereoParamID,
-       "Stereo",
-       juce::NormalisableRange<float>(-100.0f, 100.0f, 1.0f),
-       0.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)
-   ));
+    DECLARE_FLOAT_PARAM_WRAPPER_MULT(feedbackParam, feedbackParamID, "Feedback", (juce::NormalisableRange<float>{-100.0f, 100.0f, 1.0f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f);
     
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       lowCutParamID,
-       "Low Cut",
-       juce::NormalisableRange<float>(20.0f, 20000.0f, 1.0f, 0.3f),
-       20.0f,
-       juce::AudioParameterFloatAttributes()
-           .withStringFromValueFunction(stringFromHz)
-           .withValueFromStringFunction(hzFromString)
-   ));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       highCutParamID,
-       "High Cut",
-       juce::NormalisableRange<float>(20.0f, 20000.0f, 1.0f, 0.3f),
-       20000.0f,
-       juce::AudioParameterFloatAttributes()
-           .withStringFromValueFunction(stringFromHz)
-           .withValueFromStringFunction(hzFromString)
-   ));
+    DECLARE_FLOAT_PARAM_WRAPPER_MULT(spreadParam, spreadParamID, "Spread", (juce::NormalisableRange<float> {-100.0f, 100.0f, 1.0f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromMilliseconds), 0.01f);
     
-    juce::StringArray noteLengths = {
-        "1/32", "1/16 trip", "1/32 dot", "1/16", "1/8 trip", "1/16 dot", "1/8", "1/4 trip",
-        "1/8 dot", "1/4", "1/2 trip", "1/4 dot", "1/2", "1/1 trip", "1/2 dot", "1/1"
-    };
+    DECLARE_FLOAT_PARAM_WRAPPER_MULT(stereoParam, stereoParamID, "Stereo", (juce::NormalisableRange<float>{-100.0f, 100.0f, 1.0f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f);
+//
+    DECLARE_FLOAT_PARAM_WRAPPER(lowCutParam, lowCutParamID, "Low Cut", (juce::NormalisableRange<float> {20.0f, 20000.0f, 1.0f}), 20.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromHz).withValueFromStringFunction(hzFromString));
+//
+    DECLARE_FLOAT_PARAM_WRAPPER(highCutParam, highCutParamID, "High Cut", (juce::NormalisableRange<float> {20.0f, 20000.0f, 1.0f}), 20000.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromHz).withValueFromStringFunction(hzFromString));
+//
+    DECLARE_BOOL_PARAM_WRAPPER(tempoSyncParam, tempoSyncParamID, "Tempo Sync", false, juce::AudioParameterBoolAttributes());
+//
+    juce::StringArray noteLengths = {"1/32", "1/16 trip", "1/32 dot", "1/16", "1/8 trip", "1/16 dot", "1/8", "1/4 trip",
+        "1/8 dot", "1/4", "1/2 trip", "1/4 dot", "1/2", "1/1 trip", "1/2 dot", "1/1"};
     
-    layout.add(std::make_unique<juce::AudioParameterBool>(tempoSyncParamID, "Tempo Sync", false));
-    layout.add(std::make_unique<juce::AudioParameterChoice>(delayNoteParamID, "Delay Note", noteLengths, 9));
+    DECLARE_CHOICE_PARAM_WRAPPER(noteLeftParam, noteLeftParamID, "Delay Left (note)", noteLengths, 9, juce::AudioParameterChoiceAttributes());
+    DECLARE_CHOICE_PARAM_WRAPPER(noteRightParam, noteRightParamID, "Delay Right (note)", noteLengths, 9, juce::AudioParameterChoiceAttributes());
     
-    layout.add(std::make_unique<juce::AudioParameterBool>(bypassParamID, "Bypass", false));
-    layout.add(std::make_unique<juce::AudioParameterBool>(delayModeParamID, "Delay Mode", false));
+    DECLARE_BOOL_PARAM_WRAPPER(bypassParam, bypassParamID, "Bypass", false, juce::AudioParameterBoolAttributes());
+
+    DECLARE_BOOL_PARAM_WRAPPER(delayModeParam, delayModeParamID, "Delay Mode", false, juce::AudioParameterBoolAttributes());
+
+    DECLARE_INT_PARAM_WRAPPER(clipperModeParam, clipperButtonParamID, "Clipper", 0, 2, 0, juce::AudioParameterIntAttributes());
     
-    layout.add(std::make_unique<juce::AudioParameterInt>(clipperButtonParamID, "Clipper", 0, 2, 0));
+    juce::StringArray fxTypes = {"Tape/Tube", "Odd/Even", "Swell", "Deci/Crush", "Convolution", "FM/AM/RM", "Reverb", "CWO", "Pitch", "Chorus/Flanger", "Ext. Out"};
     
-//    juce::StringArray fxTypes = {
-//        "Tape/Tube", "Odd/Even", "Swell", "Deci/Crush", "CWO", "Pitch", "Chorus/Flanger"
-//    };
+    DECLARE_CHOICE_PARAM_WRAPPER(fxSelectParam, fxSelectParamID, "FX Select", fxTypes, 0, juce::AudioParameterChoiceAttributes());
     
-    //Distortion (0-*): Tape/Tube (0-0), Odd/Even (0-1), Swell (0-2), Deci/Crush (0-3)
-    //Modulation (1-*): FM/AM/RM (1-0), Pitch (1-1), CWO (1-2)
-    //Time (2-*): Reverb (2-0), Chorus (2-1), Flanger(2-2), Phaser(2-3) Disperser (2-4)
-    //Ext. Out (3-0)
-    juce::StringArray fxTypes = {
-        "Bypass", "Distortion", "Modulation", "Time", "Ext. Out"
-    };
-//    juce::StringArray fxTypes = {
-//        "Tape/Tube", "Odd/Even", "Swell", "Deci/Crush", "Convolution", "FM/AM/RM", "Reverb", "CWO", "Pitch", "Chorus/Flanger", "Ext. Out"
-//    };
+    DECLARE_BOOL_PARAM_WRAPPER(filterButtonParam, filterButtonParamID, "Filter Pre/Post", false, juce::AudioParameterBoolAttributes());
     
-    layout.add(std::make_unique<juce::AudioParameterChoice>(fxSelectParamID, "FX", fxTypes, 0));
+    DECLARE_BOOL_PARAM_WRAPPER(autoGainParam, autoGainParamID, "Auto Gain", false, juce::AudioParameterBoolAttributes());
     
-    layout.add(std::make_unique<juce::AudioParameterBool>(filterButtonParamID, "Filter Pre/Post", false));
-    layout.add(std::make_unique<juce::AudioParameterBool>(autoGainParamID, "Auto Gain", false));
+    DECLARE_INT_PARAM_WRAPPER(delayQualityParam, delayQualityButtonParamID, "Interpolation", 0, 3, 1, juce::AudioParameterIntAttributes());
     
-    layout.add(std::make_unique<juce::AudioParameterInt>(distortionSelectParamID, "Distortion", 0, 3, 0));
+    // TAPE TUBE
+    DECLARE_FLOAT_GAIN_PARAM_WRAPPER(tapeTubeInGainParam, tapeTubeInGainParamID, "Input Gain", (juce::NormalisableRange<float> {-12.0f, 12.0f, 0.1f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels));
     
+    DECLARE_FLOAT_GAIN_PARAM_WRAPPER(tapeTubeOutGainParam, tapeTubeOutGainParamID, "Output Gain", (juce::NormalisableRange<float> {-12.0f, 12.0f, 0.1f}), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels));
     
-    //=========
-    // tapeTube
-    //=========
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       tapeTubeMixParamID,
-       "Mix",
-       juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f),
-       100.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)));
+    wrappers.push_back(FloatGainParamWrapper::create(layout, tapeTubeDriveParamID, "Drive", juce::NormalisableRange<float> {0.0f, 24.0f}, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)));
     
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       tapeTubeDriveParamID,
-       "Drive",
-       juce::NormalisableRange<float>{0.0f, 24.0f},
-       0.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)
-       ));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       tapeTubeCurveParamID,
-       "Tape/Tube",
-       juce::NormalisableRange<float>{0.0f, 100.0f},
-       50.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercentTapeTube)
-       ));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       tapeTubeBiasParamID,
-       "Bias",
-       juce::NormalisableRange<float>{-100.0f, 100.0f},
-       0.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)
-       ));
+    wrappers.push_back(FloatParamWrapper::create(layout, tapeTubeCurveParamID, "Tape / Tube", juce::NormalisableRange<float>{0.0f, 100.0f}, 50.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercentTapeTube), 0.01f));
     
-    // ========
-    // oddEven
-    // ========
-    layout.add(std::make_unique<juce::AudioParameterFloat> (
-        oddEvenDriveParamID,
-        "Drive",
-        juce::NormalisableRange<float> {0.0f, 24.0f},
-        0.0f,
-        juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)));
-    layout.add(std::make_unique<juce::AudioParameterFloat>  (
-         oddEvenMixParamID,
-         "Mix",
-         juce::NormalisableRange<float> {0.0f, 100.0f, 1.0f},
-         100.0f,
-         juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-       oddEvenCurveParamID,
-       "Odd/Even",
-       juce::NormalisableRange<float> {0.0f, 100.0f, 1.0f},
-       50.0f,
-       juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercentOddEven)));
-    layout.add(std::make_unique<juce::AudioParameterFloat> (
-        oddEvenBiasParamID,
-        "Bias",
-        juce::NormalisableRange<float> {-100.0f, 100.0f},
-        0.0f,
-        juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent)));
+    wrappers.push_back(FloatParamWrapper::create(layout, tapeTubeBiasParamID, "Bias", juce::NormalisableRange<float>{-100.0f, 100.0f}, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f));
     
+    wrappers.push_back(FloatParamWrapper::create(layout, tapeTubeMixParamID, "Mix", juce::NormalisableRange<float>{0.0f, 100.0f, 1.0f}, 100.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f));
     
-//    layout.add(std::make_unique<juce::AudioParameterFloat>(
-//                                                           tapeTubeCurveParamID, ""))
+    //ODD EVEN
+    wrappers.push_back(FloatGainParamWrapper::create(layout, oddEvenInGainParamID, "Input Gain", juce::NormalisableRange<float> {-12.0f, 12.0f, 0.01f}, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)));
     
+    wrappers.push_back(FloatGainParamWrapper::create(layout, oddEvenOutGainParamID, "Output Gain", juce::NormalisableRange<float> {-12.0f, 12.0f, 0.01f}, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)));
     
-    //output buttons
-//    layout.add(std::make_unique<juce::AudioParameterInt>(delayQualityButtonParamID, "Interpolation", 0, 3, 1));
+    wrappers.push_back(FloatGainParamWrapper::create(layout, oddEvenDriveParamID, "Drive", juce::NormalisableRange<float> {0.0f, 24.0f}, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromDecibels)));
     
+    wrappers.push_back(FloatParamWrapper::create(layout, oddEvenCurveParamID, "Odd / Even", juce::NormalisableRange<float>{0.0f, 100.0f}, 50.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercentOddEven), 0.01f));
     
-    return layout;
+    wrappers.push_back(FloatParamWrapper::create(layout, oddEvenBiasParamID, "Bias", juce::NormalisableRange<float>{-100.0f, 100.0f}, 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f));
+    
+    wrappers.push_back(FloatParamWrapper::create(layout, oddEvenMixParamID, "Mix", juce::NormalisableRange<float>{0.0f, 100.0f, 1.0f}, 100.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction(stringFromPercent), 0.01f));
+    
+    return {std::move(layout), std::move(params)};
 }
 
+template <typename T>
+T* castWrapper(std::unique_ptr<BaseParamWrapper> toCast) {
+    return static_cast<T>(toCast);
+}
+
+Parameters::Parameters()
+{
+}
+//only do this for automatable parameters
 
 void Parameters::prepareToPlay(double sampleRate) noexcept
 {
-    double duration = 0.05;
-    fxSelect = 0;
-    gainSmoother.reset(sampleRate, duration);
-    
-    //to adjust how fast the delay time reacts, change the number multiplied by the float
-    //to a value that is smaller (to make it faster) and visa versa.
-    
-    coeff = 1.0f - std::exp(-1.0f / (0.2f * float(sampleRate)));
-    
-    mixSmoother.reset(sampleRate, duration);
-//    fxSelectParam.reset(sampleRate, duration);
-    
-    feedbackSmoother.reset(sampleRate, duration);
-    
-    spreadSmoother.reset(sampleRate, duration);
-    
-    stereoSmoother.reset(sampleRate, duration);
-    
-    lowCutSmoother.reset(sampleRate, duration);
-    highCutSmoother.reset(sampleRate, duration);
-    
-    tapeTubeMixSmoother.reset(sampleRate, duration);
-    tapeTubeDriveSmoother.reset(sampleRate, duration);
-    tapeTubeBiasSmoother.reset(sampleRate, duration);
-    tapeTubeCurveSmoother.reset(sampleRate, duration);
-    
-    oddEvenDriveSmoother.reset(sampleRate, duration);
-    oddEvenMixSmoother.reset(sampleRate, duration);
-    oddEvenBiasSmoother.reset(sampleRate, duration);
-    oddEvenCurveSmoother.reset(sampleRate, duration);
+    for(size_t i = 0; i < paramWrappers.size(); i++) {
+        paramWrappers.at(i)->prepareToPlay(sampleRate, 0.05);
+    }
+//    double duration = 0.05;
+//    fxSelect = 0;
+//    gainSmoother.reset(sampleRate, duration);
+//    
+//    //to adjust how fast the delay time reacts, change the number multiplied by the float
+//    //to a value that is smaller (to make it faster) and visa versa.
+//    
+//    coeff = 1.0f - std::exp(-1.0f / (0.2f * float(sampleRate)));
+//    
+//    mixSmoother.reset(sampleRate, duration);
+////    fxSelectParam.reset(sampleRate, duration);
+//    
+//    feedbackSmoother.reset(sampleRate, duration);
+//    
+//    spreadSmoother.reset(sampleRate, duration);
+//    
+//    stereoSmoother.reset(sampleRate, duration);
+//    
+//    lowCutSmoother.reset(sampleRate, duration);
+//    highCutSmoother.reset(sampleRate, duration);
+//    
+//    tapeTubeMixSmoother.reset(sampleRate, duration);
+//    tapeTubeDriveSmoother.reset(sampleRate, duration);
+//    tapeTubeBiasSmoother.reset(sampleRate, duration);
+//    tapeTubeCurveSmoother.reset(sampleRate, duration);
+//    
+//    oddEvenDriveSmoother.reset(sampleRate, duration);
+//    oddEvenMixSmoother.reset(sampleRate, duration);
+//    oddEvenBiasSmoother.reset(sampleRate, duration);
+//    oddEvenCurveSmoother.reset(sampleRate, duration);
 }
 
 void Parameters::reset() noexcept
 {
-    gain = 0.0f;
-    gainSmoother.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(gainParam->get()));
-    
-    delayTime = 0.0f;
-    
-    mix = 0.4f;
-    mixSmoother.setCurrentAndTargetValue(mixParam->get() * 0.01f);
-    
-    feedback = 0.0f;
-    feedbackSmoother.setCurrentAndTargetValue(feedbackParam->get() * 0.01f);
-    
-    spread = 0.0f;
-    spreadSmoother.setCurrentAndTargetValue(spreadParam->get() * 0.01f);
-    
-    panL = 0.0f;
-    panR = 1.0f;
-    
-    stereoSmoother.setCurrentAndTargetValue(stereoParam->get() * 0.01f);
-    
-    fxSelect = 0;
-    
-    lowCut = 20.0f;
-    lowCutSmoother.setCurrentAndTargetValue(lowCutParam->get());
-    
-    highCut = 20000.0f;
-    highCutSmoother.setCurrentAndTargetValue(highCutParam->get());
-    
-    //based on what mode we are in, we should have a different set of parameters set the distortion controls
-    //where does that belong? 
-    
-    tapeTubeDrive = 0.0f;
-    tapeTubeDriveSmoother.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(tapeTubeDriveParam->get()));
-    tapeTubeMix = 1.0f;
-    tapeTubeMixSmoother.setCurrentAndTargetValue(tapeTubeMixParam->get());
-    tapeTubeBias = 0.0f;
-    tapeTubeCurve = 0.0f;
-    tapeTubeBiasSmoother.setCurrentAndTargetValue(tapeTubeBiasParam->get());
-    tapeTubeCurveSmoother.setCurrentAndTargetValue(tapeTubeCurveParam->get());
-    
-    oddEvenDrive = 0.0f;
-    oddEvenDriveSmoother.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(oddEvenDriveParam->get()));
-    oddEvenMix = 1.0f;
-    oddEvenMixSmoother.setCurrentAndTargetValue(oddEvenMixParam->get());
-    oddEvenBias = 0.0f;
-    oddEvenBiasSmoother.setCurrentAndTargetValue(oddEvenBiasParam->get());
-    oddEvenCurve = 0.0f;
-    oddEvenCurveSmoother.setCurrentAndTargetValue(oddEvenCurveParam->get());
-//    distortionDriveSmoother.setCurrentAndTargetValue(distortionDriveParam->get());
-    
-    autoGain = false;
-    filterButton = false;
-    delayMode = 0;
-    distortionSelect = 0;
+    for(size_t i = 0; i < paramWrappers.size(); i++) {
+        paramWrappers.at(i)->reset();
+    }
+//    gain = 0.0f;
+//    gainSmoother.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(gainParam->get()));
+//    
+//    delayTime = 0.0f;
+//    
+//    mix = 0.4f;
+//    mixSmoother.setCurrentAndTargetValue(mixParam->get() * 0.01f);
+//    
+//    feedback = 0.0f;
+//    feedbackSmoother.setCurrentAndTargetValue(feedbackParam->get() * 0.01f);
+//    
+//    spread = 0.0f;
+//    spreadSmoother.setCurrentAndTargetValue(spreadParam->get() * 0.01f);
+//    
+//    panL = 0.0f;
+//    panR = 1.0f;
+//    
+//    stereoSmoother.setCurrentAndTargetValue(stereoParam->get() * 0.01f);
+//    
+//    fxSelect = 0;
+//    
+//    lowCut = 20.0f;
+//    lowCutSmoother.setCurrentAndTargetValue(lowCutParam->get());
+//    
+//    highCut = 20000.0f;
+//    highCutSmoother.setCurrentAndTargetValue(highCutParam->get());
+//    
+//    //based on what mode we are in, we should have a different set of parameters set the distortion controls
+//    //where does that belong? 
+//    
+//    tapeTubeDrive = 0.0f;
+//    tapeTubeDriveSmoother.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(tapeTubeDriveParam->get()));
+//    tapeTubeMix = 1.0f;
+//    tapeTubeMixSmoother.setCurrentAndTargetValue(tapeTubeMixParam->get());
+//    tapeTubeBias = 0.0f;
+//    tapeTubeCurve = 0.0f;
+//    tapeTubeBiasSmoother.setCurrentAndTargetValue(tapeTubeBiasParam->get());
+//    tapeTubeCurveSmoother.setCurrentAndTargetValue(tapeTubeCurveParam->get());
+//    
+//    oddEvenDrive = 0.0f;
+//    oddEvenDriveSmoother.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(oddEvenDriveParam->get()));
+//    oddEvenMix = 1.0f;
+//    oddEvenMixSmoother.setCurrentAndTargetValue(oddEvenMixParam->get());
+//    oddEvenBias = 0.0f;
+//    oddEvenBiasSmoother.setCurrentAndTargetValue(oddEvenBiasParam->get());
+//    oddEvenCurve = 0.0f;
+//    oddEvenCurveSmoother.setCurrentAndTargetValue(oddEvenCurveParam->get());
+////    distortionDriveSmoother.setCurrentAndTargetValue(distortionDriveParam->get());
+//    
+//    autoGain = false;
+//    filterButton = false;
+//    delayMode = 0;
+//    distortionSelect = 0;
 }
 
 void Parameters::update() noexcept
 {
-    gainSmoother.setTargetValue(juce::Decibels::decibelsToGain(gainParam->get()));
-    
-    targetDelayTime = delayTimeParam->get();
-    if(delayTime == 0.0f) {
-        delayTime = targetDelayTime;
+    for(size_t i = 0; i < paramWrappers.size(); i++) {
+        paramWrappers.at(i)->update();
     }
-    
-    fxSelect = fxSelectParam->getIndex();
-    
-    mixSmoother.setTargetValue(mixParam->get() * 0.01f);
-    
-    feedbackSmoother.setTargetValue(feedbackParam->get() * 0.01f);
-    
-    stereoSmoother.setTargetValue(stereoParam->get() * 0.01f);
-    
-    lowCutSmoother.setTargetValue(lowCutParam->get());
-    highCutSmoother.setTargetValue(highCutParam->get());
-    
-    delayNote = delayNoteParam->getIndex();
-    tempoSync = tempoSyncParam->get();
-    
-    bypassed = bypassParam->get();
-    
-//    distortionDriveSmoother.setTargetValue(distortionDriveParam->get());
+//    gainSmoother.setTargetValue(juce::Decibels::decibelsToGain(gainParam->get()));
+//    
+//    targetDelayTime = delayTimeParam->get();
+//    if(delayTime == 0.0f) {
+//        delayTime = targetDelayTime;
+//    }
+//    
+//    fxSelect = fxSelectParam->getIndex();
+//    
+//    mixSmoother.setTargetValue(mixParam->get() * 0.01f);
+//    
+//    feedbackSmoother.setTargetValue(feedbackParam->get() * 0.01f);
+//    
+//    stereoSmoother.setTargetValue(stereoParam->get() * 0.01f);
+//    
+//    lowCutSmoother.setTargetValue(lowCutParam->get());
+//    highCutSmoother.setTargetValue(highCutParam->get());
+//    
+//    delayNote = delayNoteParam->getIndex();
+//    tempoSync = tempoSyncParam->get();
+//    
+//    bypassed = bypassParam->get();
+//    
+////    distortionDriveSmoother.setTargetValue(distortionDriveParam->get());
+////    spreadSmoother.setTargetValue(spreadParam->get());
 //    spreadSmoother.setTargetValue(spreadParam->get());
-    spreadSmoother.setTargetValue(spreadParam->get());
-//    spread = spreadSmoother.getNextValue();
-    
-    delayMode = delayModeParam->get();
-    filterButton = filterButtonParam->get();
-    
-    clipperMode = clipperButtonParam->get();
-    
-    
-    autoGain = autoGainParam->get();
-
-    tapeTubeDriveSmoother.setTargetValue(juce::Decibels::decibelsToGain(tapeTubeDriveParam->get()));
-    tapeTubeMixSmoother.setTargetValue(tapeTubeMixParam->get() * 0.01f);
-    tapeTubeCurveSmoother.setTargetValue(tapeTubeCurveParam->get() * 0.01f);
-    tapeTubeBiasSmoother.setTargetValue(tapeTubeBiasParam->get() * 0.01f);
-    
-    oddEvenDriveSmoother.setTargetValue(juce::Decibels::decibelsToGain(oddEvenDriveParam->get()));
-    oddEvenMixSmoother.setTargetValue(oddEvenMixParam->get() * 0.01f);
-    oddEvenCurveSmoother.setTargetValue(oddEvenCurveParam->get() * 0.01f);
-    oddEvenBiasSmoother.setTargetValue(oddEvenBiasParam->get() * 0.01f);
+////    spread = spreadSmoother.getNextValue();
+//    
+//    delayMode = delayModeParam->get();
+//    filterButton = filterButtonParam->get();
+//    
+//    clipperMode = clipperButtonParam->get();
+//    
+//    
+//    autoGain = autoGainParam->get();
+//
+//    tapeTubeDriveSmoother.setTargetValue(juce::Decibels::decibelsToGain(tapeTubeDriveParam->get()));
+//    tapeTubeMixSmoother.setTargetValue(tapeTubeMixParam->get() * 0.01f);
+//    tapeTubeCurveSmoother.setTargetValue(tapeTubeCurveParam->get() * 0.01f);
+//    tapeTubeBiasSmoother.setTargetValue(tapeTubeBiasParam->get() * 0.01f);
+//    
+//    oddEvenDriveSmoother.setTargetValue(juce::Decibels::decibelsToGain(oddEvenDriveParam->get()));
+//    oddEvenMixSmoother.setTargetValue(oddEvenMixParam->get() * 0.01f);
+//    oddEvenCurveSmoother.setTargetValue(oddEvenCurveParam->get() * 0.01f);
+//    oddEvenBiasSmoother.setTargetValue(oddEvenBiasParam->get() * 0.01f);
 //    delayMode = apvts.getRawParameterValue(delayModeParamID)->load();
 }
 
 void Parameters::smoothen() noexcept
 {
-    gain = gainSmoother.getNextValue();
-    
-    delayTime += (targetDelayTime - delayTime) * coeff;
-    
-    mix = mixSmoother.getNextValue();
-    
-    feedback = feedbackSmoother.getNextValue();
-    
-    spread = spreadSmoother.getNextValue();
-    
-    panningEqualPower(stereoSmoother.getNextValue(), panL, panR);
-    
-    lowCut = lowCutSmoother.getNextValue();
-    highCut = highCutSmoother.getNextValue();
-    
-    tapeTubeMix = tapeTubeMixSmoother.getNextValue();
-    tapeTubeBias = tapeTubeBiasSmoother.getNextValue();
-    tapeTubeCurve = tapeTubeCurveSmoother.getNextValue();
-    tapeTubeDrive = tapeTubeDriveSmoother.getNextValue();
-    
-    oddEvenMix = oddEvenMixSmoother.getNextValue();
-    oddEvenBias = oddEvenBiasSmoother.getNextValue();
-    oddEvenCurve = oddEvenCurveSmoother.getNextValue();
-    oddEvenDrive = oddEvenDriveSmoother.getNextValue();
+    for(size_t i = 0; i < paramWrappers.size(); i++) {
+        paramWrappers.at(i)->smoothen();
+    }
+//    gain = gainSmoother.getNextValue();
+//    
+//    delayTime += (targetDelayTime - delayTime) * coeff;
+//    
+//    mix = mixSmoother.getNextValue();
+//    
+//    feedback = feedbackSmoother.getNextValue();
+//    
+//    spread = spreadSmoother.getNextValue();
+//    
+//    panningEqualPower(stereoSmoother.getNextValue(), panL, panR);
+//    
+//    lowCut = lowCutSmoother.getNextValue();
+//    highCut = highCutSmoother.getNextValue();
+//    
+//    tapeTubeMix = tapeTubeMixSmoother.getNextValue();
+//    tapeTubeBias = tapeTubeBiasSmoother.getNextValue();
+//    tapeTubeCurve = tapeTubeCurveSmoother.getNextValue();
+//    tapeTubeDrive = tapeTubeDriveSmoother.getNextValue();
+//    
+//    oddEvenMix = oddEvenMixSmoother.getNextValue();
+//    oddEvenBias = oddEvenBiasSmoother.getNextValue();
+//    oddEvenCurve = oddEvenCurveSmoother.getNextValue();
+//    oddEvenDrive = oddEvenDriveSmoother.getNextValue();
 //    distortionDrive = distortionDriveSmoother.getNextValue();
 }

@@ -14,15 +14,26 @@
 ClipDelayAudioProcessor::ClipDelayAudioProcessor() : AudioProcessor (BusesProperties()
      .withInput("Input", juce::AudioChannelSet::stereo(), true)
      .withOutput("Output", juce::AudioChannelSet::stereo(), true)
-     ), 
-    params(apvts)
+     ),
+    parameterLayoutAndWrappers([] {return Parameters::createParamLayoutAndWrappers(); }()),
+    apvts (*this, nullptr, "Parameters", std::move(parameterLayoutAndWrappers.first)),
+    params(std::move(parameterLayoutAndWrappers.second))
 {
+    
     lowCutFilter.setType(juce::dsp::StateVariableTPTFilterType::highpass);
     highCutFilter.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
     outputClipper = std::make_unique<Distortion>(); //way to use unique_ptr
     fxDistortion = std::make_unique<Distortion>();
-}
+    
+//    params ([]{ return Parameters::createParamLayoutAndWrappers(); }().second);
+//    apvts (*this, nullptr, "Parameters", []{ return Parameters::createParamLayoutAndWrappers(); }().first);
+//}
 
+/*
+ {
+     *this, nullptr, "Parameters", Parameters::createParamLayoutAndWrappers(params)
+ };
+ */
 ClipDelayAudioProcessor::~ClipDelayAudioProcessor()
 {
 }
@@ -390,7 +401,7 @@ void ClipDelayAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, [[
         mixL = outputClipper->processSample(mixL, 1.0f);
         mixR = outputClipper->processSample(mixR, 1.0f);
         
-        float outL = mixL * params.gain;
+        float outL = mixL * params.paramWrappers.at(1);
         float outR = mixR * params.gain;
         
         //bypass button
